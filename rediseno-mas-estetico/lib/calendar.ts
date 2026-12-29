@@ -13,9 +13,17 @@ export type CalEvent = {
 const b64 = (v: object) => Buffer.from(JSON.stringify(v)).toString("base64url");
 
 function env(name: string) {
-  const value = process.env[name];
+  const value = process.env[name]?.trim();
   if (!value) throw new Error(`Falta la variable ${name}`);
   return value;
+}
+
+function normalizePrivateKey(raw: string) {
+  return raw
+    .trim()
+    .replace(/^["']|["']$/g, "")
+    .replace(/\\n/g, "\n")
+    .trim();
 }
 
 async function token() {
@@ -27,7 +35,7 @@ async function token() {
     iat: now,
     exp: now + 3600,
   })}`;
-  const key = env("GOOGLE_PRIVATE_KEY").replace(/^"|"$/g, "").replace(/\\n/g, "\n");
+  const key = normalizePrivateKey(env("GOOGLE_PRIVATE_KEY"));
   const signature = createSign("RSA-SHA256").update(data).sign(key, "base64url");
   const res = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
@@ -37,7 +45,7 @@ async function token() {
     }),
     cache: "no-store",
   });
-  if (!res.ok) throw new Error(`Google auth ${res.status}`);
+  if (!res.ok) throw new Error(`Google auth ${res.status}: ${await res.text()}`);
   return ((await res.json()) as { access_token: string }).access_token;
 }
 
@@ -45,7 +53,10 @@ async function api(path: string, init: RequestInit = {}) {
   const id = encodeURIComponent(env("GOOGLE_CALENDAR_ID"));
   const res = await fetch(`https://www.googleapis.com/calendar/v3/calendars/${id}/events${path}`, {
     ...init,
-    headers: { Authorization: `Bearer ${await token()}`, "Content-Type": "application/json" },
+    headers: {
+      Authorization: `Bearer ${await token()}`,
+      "Content-Type": "application/json",
+    },
     cache: "no-store",
   });
   if (!res.ok) throw new Error(`Google Calendar ${res.status}: ${await res.text()}`);
@@ -60,7 +71,9 @@ export async function listDay(date: string): Promise<CalEvent[]> {
     maxResults: "250",
   });
   const data = (await (await api(`?${query}`)).json()) as { items?: CalEvent[] };
-  return (data.items ?? []).filter((e) => e.status !== "cancelled" && e.transparency !== "transparent");
+  return (data.items ?? []).filter(
+    (e) => e.status !== "cancelled" && e.transparency !== "transparent",
+  );
 }
 
 const stamp = (v: CalEvent["start"]) =>
@@ -88,4 +101,4 @@ export async function createEvent(summary: string, description: string, from: nu
   return (await res.json()) as CalEvent;
 }
 
-export const deleteEvent = (id: string) => api(`/${id}`, { method: "DELETE" });
+export const deleteEvent = (id: string) => api(`/${encodeURIComponent(id)}`, { method: "DELETE" });
