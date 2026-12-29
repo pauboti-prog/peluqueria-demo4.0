@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f3f2ee;
+  --foreground: #16181d;
+  --card: #fbfaf8;
+  --primary: #1f3a5f;
+  --primary-foreground: #f3f2ee;
+  --accent: #b8322a;
+  --muted-foreground: #5b5f66;
+  --border: #d6d4ce;
+  --radius: 0.375rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 4px);
+  --font-sans: var(--font-archivo), system-ui, sans-serif;
+}
+
+html { scroll-behavior: smooth; }
+body { background: var(--background); color: var(--foreground); font-family: var(--font-sans); }
+button, a { touch-action: manipulation; }
+button:enabled { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* Rótulo condensado, como las letras de un cartel esmaltado */
+.font-display {
+  font-stretch: 70%;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  line-height: 0.9;
+}
+
+/* Puntos guía de la tablilla de precios */
+.leader { flex: 1; border-bottom: 2px dotted currentColor; opacity: 0.35; transform: translateY(-0.3em); }
+
+/* Banda del poste de barbero, sólo en el borde de la tablilla */
+.pole-rail {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--accent) 0 10px,
+    var(--primary-foreground) 10px 20px,
+    var(--primary) 20px 30px,
+    var(--primary-foreground) 30px 40px
+  );
+}
+
+.step { animation: enter 0.25s ease-out; }
+@keyframes enter { from { opacity: 0; transform: translateY(6px); } }
+
+.reveal { animation: rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.reveal-2 { animation-delay: 0.08s; }
+.reveal-3 { animation-delay: 0.16s; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
